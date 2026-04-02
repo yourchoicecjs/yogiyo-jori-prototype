@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>요기요 · 조리 깜짝 출몰 이벤트 프로토타입</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: linear-gradient(160deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 20px 60px;
+}
+
+/* ── Info Panel ── */
+.info-panel {
+  text-align: center;
+  color: white;
+  margin-bottom: 28px;
+  max-width: 480px;
+}
+.info-panel h1 {
+  font-size: 26px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
+}
+.info-panel p {
+  font-size: 13px;
+  opacity: .65;
+  line-height: 1.6;
+}
+.grade-legend {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.grade-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: default;
+}
+.hint-text {
+  margin-top: 10px;
+  font-size: 11px;
+  opacity: .4;
+}
+
+/* ── Phone Frame ── */
+.phone {
+  width: 375px;
+  height: 720px;
+  background: #fff;
+  border-radius: 46px;
+  border: 2px solid #2a2a2a;
+  box-shadow:
+    0 0 0 7px #111,
+    0 24px 80px rgba(0,0,0,.7),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Dynamic Island */
+.dynamic-island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 34px;
+  background: #000;
+  border-radius: 22px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* Status Bar */
+.status-bar {
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 26px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  color: #111;
+}
+
+/* Scrollable Content */
+.app-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.app-scroll::-webkit-scrollbar { display: none; }
+
+/* ── Bottom Tab Bar ── */
+.tab-bar {
+  height: 62px;
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  background: #fff;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  color: #bbb;
+  font-weight: 500;
+  position: relative;
+  transition: color .15s;
+}
+.tab-item.active { color: #e83060; }
+.tab-icon { font-size: 21px; line-height: 1; }
+.tab-badge {
+  position: absolute;
+  top: 8px; right: 4px;
+  background: #e83060;
+  color: white;
+  font-size: 7px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* ── App Content ── */
+.app-header { padding: 12px 18px 0; }
+.location-row { font-size: 12px; color: #999; margin-bottom: 8px; }
+.hero-text { font-size: 21px; font-weight: 900; line-height: 1.3; color: #111; margin-bottom: 12px; }
+.hero-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #111; color: white;
+  border-radius: 20px; padding: 7px 16px;
+  font-size: 12px; font-weight: 600; margin-bottom: 4px;
+}
+
+.search-bar {
+  margin: 14px 18px 0;
+  display: flex; align-items: center; gap: 10px;
+  border: 1.5px solid #ebebeb; border-radius: 12px;
+  padding: 11px 14px; background: #fafafa;
+}
+.search-num {
+  background: #e83060; color: white;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.search-placeholder { flex: 1; font-size: 13px; color: #ccc; }
+
+.categories {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 14px 2px; padding: 16px 14px 14px;
+}
+.cat-item { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+.cat-icon { font-size: 27px; line-height: 1; }
+.cat-name { font-size: 10px; color: #555; font-weight: 500; text-align: center; }
+
+.quick-menu {
+  display: flex; gap: 10px;
+  padding: 0 14px 14px; overflow-x: auto; scrollbar-width: none;
+}
+.quick-menu::-webkit-scrollbar { display: none; }
+.quick-item { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 62px; cursor: pointer; }
+.quick-icon-box {
+  width: 56px; height: 56px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; border: 1.5px solid rgba(0,0,0,.06);
+}
+.quick-name { font-size: 10px; color: #555; text-align: center; line-height: 1.2; font-weight: 500; }
+
+.banner {
+  margin: 0 14px 16px; border-radius: 16px;
+  padding: 18px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #7b5cf5, #c026d3);
+  color: white;
+}
+.banner-eyebrow { font-size: 10px; font-weight: 700; opacity: .8; letter-spacing: .5px; margin-bottom: 3px; }
+.banner-title { font-size: 23px; font-weight: 900; letter-spacing: -1px; margin-bottom: 3px; }
+.banner-desc { font-size: 11px; opacity: .9; }
+.banner-chip {
+  position: absolute; right: 14px; bottom: 12px;
+  background: rgba(0,0,0,.28); color: white;
+  font-size: 10px; padding: 3px 9px; border-radius: 20px;
+}
+
+.section-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 18px 10px;
+  font-size: 15px; font-weight: 800; color: #111;
+}
+.section-sub { font-size: 11px; color: #bbb; font-weight: 400; }
+
+.rank-row { display: flex; gap: 10px; padding: 0 14px 16px; }
+.rank-card {
+  flex: 1; height: 98px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 4px;
+  position: relative; overflow: hidden; background: #262626;
+}
+.rank-icon { font-size: 34px; }
+.rank-pct {
+  position: absolute; top: 8px; left: 8px;
+  background: #e83060; color: white;
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px;
+}
+
+.resto-item {
+  display: flex; gap: 12px; padding: 12px 18px;
+  border-bottom: 1px solid #f5f5f5; align-items: center;
+}
+.resto-thumb {
+  width: 64px; height: 64px; border-radius: 12px;
+  background: #f5f5f5; display: flex; align-items: center;
+  justify-content: center; font-size: 28px; flex-shrink: 0;
+}
+.resto-info { flex: 1; }
+.resto-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; color: #111; }
+.resto-meta { font-size: 11px; color: #aaa; }
+.resto-tags { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.resto-tag {
+  font-size: 10px; background: #f5f5f5; color: #777;
+  padding: 2px 7px; border-radius: 6px;
+}
+
+/* ── Duck Layer ── */
+.duck-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 50;
+}
+
+.duck {
+  position: absolute;
+  width: 90px; height: 90px;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,.22));
+  transition: filter .15s;
+  z-index: 51;
+  will-change: transform;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.duck:hover { filter: drop-shadow(0 4px 14px rgba(0,0,0,.22)) brightness(1.08); }
+.duck img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+
+/* Peek animations */
+@keyframes peekTop {
+  0%   { transform: translateY(0); }
+  18%  { transform: translateY(68px); }
+  26%  { transform: translateY(62px) scaleY(1.06); }
+  34%  { transform: translateY(66px); }
+  46%  { transform: translateY(63px); }
+  58%  { transform: translateY(66px); }
+  70%  { transform: translateY(63px); }
+  82%  { transform: translateY(66px); }
+  100% { transform: translateY(0); }
+}
+@keyframes peekBottom {
+  0%   { transform: translateY(0); }
+  18%  { transform: translateY(-68px); }
+  26%  { transform: translateY(-62px) scaleY(1.06); }
+  34%  { transform: translateY(-66px); }
+  46%  { transform: translateY(-63px); }
+  58%  { transform: translateY(-66px); }
+  70%  { transform: translateY(-63px); }
+  82%  { transform: translateY(-66px); }
+  100% { transform: translateY(0); }
+}
+@keyframes walkRight {
+  from { transform: translateX(0); }
+  to   { transform: translateX(560px); }
+}
+@keyframes walkLeft {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-560px); }
+}
+
+.duck-peek-top {
+  top: -90px;
+  animation: peekTop 3.4s cubic-bezier(.4,0,.2,1) forwards;
+}
+.duck-peek-bottom {
+  bottom: -90px;
+  animation: peekBottom 3.4s cubic-bezier(.4,0,.2,1) forwards;
+}
+.duck-walk-right {
+  top: var(--duck-y, 220px);
+  left: -90px;
+  animation: walkRight 3.4s linear forwards;
+}
+.duck-walk-left {
+  top: var(--duck-y, 220px);
+  left: 375px;
+  animation: walkLeft 3.4s linear forwards;
+}
+
+/* Legendary glow pulse */
+.duck-legendary {
+  animation-name: peekTop, legendGlow !important;
+  animation-duration: 3.4s, 0.7s !important;
+  animation-timing-function: cubic-bezier(.4,0,.2,1), ease-in-out !important;
+  animation-iteration-count: 1, infinite !important;
+}
+@keyframes legendGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255,215,0,.7)) drop-shadow(0 4px 14px rgba(0,0,0,.22)); }
+  50%       { filter: drop-shadow(0 0 20px rgba(255,215,0,1))  drop-shadow(0 4px 14px rgba(0,0,0,.22)); }
+}
+
+/* Screen shake */
+.phone-shake { animation: screenShake .5s ease-in-out; }
+@keyframes screenShake {
+  0%,100% { transform: translateX(0); }
+  15%     { transform: translateX(-5px); }
+  35%     { transform: translateX(5px); }
+  55%     { transform: translateX(-3px); }
+  75%     { transform: translateX(3px); }
+  90%     { transform: translateX(-1px); }
+}
+
+/* ── Bubbles ── */
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 2px solid rgba(255,255,255,.65);
+  z-index: 62;
+  animation: bubblePop .75s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes bubblePop {
+  0% {
+    opacity: .95;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  55% {
+    opacity: .8;
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bx) * 1.6), calc(-50% + var(--by) * 1.6)) scale(.2);
+  }
+}
+
+/* ── Floating Points ── */
+.float-pts {
+  position: absolute;
+  font-size: 24px;
+  font-weight: 900;
+  pointer-events: none;
+  z-index: 65;
+  text-shadow: 0 2px 10px rgba(0,0,0,.3);
+  transform: translate(-50%, -50%);
+  animation: floatUp 1.3s ease-out forwards;
+  white-space: nowrap;
+}
+@keyframes floatUp {
+  0%   { opacity: 1; transform: translate(-50%, -50%) scale(.6); }
+  25%  { opacity: 1; transform: translate(-50%, -75%) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -180%) scale(1); }
+}
+
+/* ── Sparkles (Legendary) ── */
+.sparkle {
+  position: absolute;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 63;
+  animation: sparkleFly 1s ease-out forwards;
+}
+@keyframes sparkleFly {
+  0%   { opacity: 1; transform: translate(-50%,-50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0); }
+}
+
+/* ── HUD ── */
+.hud {
+  position: absolute;
+  top: 58px; right: 14px;
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 4px; z-index: 55; pointer-events: none;
+}
+.hud-points {
+  background: rgba(232,48,96,.92);
+  color: white; font-size: 14px; font-weight: 700;
+  padding: 5px 11px; border-radius: 20px;
+  box-shadow: 0 3px 10px rgba(232,48,96,.45);
+  min-width: 72px; text-align: right;
+  transition: transform .15s;
+}
+.hud-points.bump { animation: hudBump .25s ease-out; }
+@keyframes hudBump {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.hud-count {
+  background: rgba(0,0,0,.62);
+  color: white; font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 12px;
+}
+
+/* ── Toast ── */
+.toast-wrap {
+  position: absolute;
+  top: 58px; left: 14px; right: 92px;
+  z-index: 80; pointer-events: none;
+}
+.toast {
+  background: rgba(20,20,20,.92);
+  color: white; border-radius: 14px;
+  padding: 10px 13px;
+  font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; gap: 9px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  transform: translateY(-76px);
+  opacity: 0;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+  line-height: 1.45;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-emoji { font-size: 22px; flex-shrink: 0; }
+.toast-grade {
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px; border-radius: 7px;
+  display: inline-block; margin-bottom: 3px;
+}
+.toast-pts { font-size: 14px; font-weight: 900; }
+
+/* ── Max Overlay ── */
+.max-msg {
+  position: absolute;
+  bottom: 72px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,.72); color: white;
+  font-size: 12px; font-weight: 600;
+  padding: 8px 16px; border-radius: 20px;
+  white-space: nowrap; z-index: 70; pointer-events: none;
+  opacity: 0; transition: opacity .3s;
+}
+.max-msg.show { opacity: 1; }
+
+/* ── Comeback Ripple (legendary entrance) ── */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 49;
+  border: 3px solid rgba(255,215,0,.6);
+  animation: rippleOut .8s ease-out forwards;
+}
+@keyframes rippleOut {
+  0%   { transform: translate(-50%,-50%) scale(0); opacity: .9; }
+  100% { transform: translate(-50%,-50%) scale(3); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Info panel -->
+<div class="info-panel">
+  <h1>🦆 조리 깜짝 출몰 이벤트</h1>
+  <p>화면 가장자리에서 나타나는 조리를 빠르게 터치해서 포인트를 모아보세요!</p>
+  <div class="grade-legend">
+    <span class="grade-pill" style="background:#e3f2fd;color:#1565c0;">COMMON +5P</span>
+    <span class="grade-pill" style="background:#fff9c4;color:#e65100;">UNCOMMON +15P</span>
+    <span class="grade-pill" style="background:#fbe9e7;color:#bf360c;">RARE +30P</span>
+    <span class="grade-pill" style="background:#ffebee;color:#c62828;">EPIC +60P</span>
+    <span class="grade-pill" style="background:#f3e5f5;color:#6a1b9a;">✨ LEGENDARY +150P</span>
+  </div>
+  <div class="hint-text">💡 Space bar를 눌러 즉시 소환 · 하루 최대 5회</div>
+</div>
+
+<!-- Phone -->
+<div class="phone" id="phone">
+  <div class="dynamic-island"></div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span>2:41</span>
+    <span style="font-size:11px;">▲▼&nbsp;WiFi&nbsp;🔋</span>
+  </div>
+
+  <!-- Scrollable app content -->
+  <div class="app-scroll">
+
+    <!-- Header -->
+    <div class="app-header">
+      <div class="location-row">회사&nbsp;<span style="font-size:10px;">▾</span></div>
+      <div class="hero-text">주문할 때마다<br>포인트 적립</div>
+      <div class="hero-btn">자세히 보기 <span style="font-size:11px;">›</span></div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <div class="search-num">2</div>
+      <div class="search-placeholder">이삭토스트 —</div>
+      <span style="font-size:20px;">🔍</span>
+    </div>
+
+    <!-- Categories -->
+    <div class="categories">
+      <div class="cat-item"><div class="cat-icon">🍽️</div><div class="cat-name">전체</div></div>
+      <div class="cat-item"><div class="cat-icon">☕</div><div class="cat-name">카페/디저트</div></div>
+      <div class="cat-item"><div class="cat-icon">🍗</div><div class="cat-name">치킨</div></div>
+      <div class="cat-item"><div class="cat-icon">🍱</div><div class="cat-name">한식</div></div>
+      <div class="cat-item"><div class="cat-icon">🥢</div><div class="cat-name">중국집</div></div>
+      <div class="cat-item"><div class="cat-icon">🍢</div><div class="cat-name">분식</div></div>
+      <div class="cat-item"><div class="cat-icon">🍕</div><div class="cat-name">피자/양식</div></div>
+      <div class="cat-item"><div class="cat-icon">🍔</div><div class="cat-name">버거</div></div>
+      <div class="cat-item"><div class="cat-icon">🍣</div><div class="cat-name">일식/돈까스</div></div>
+      <div class="cat-item"><div class="cat-icon" style="font-size:18px;padding-top:4px;">···</div><div class="cat-name">더보기</div></div>
+    </div>
+
+    <!-- Quick menu -->
+    <div class="quick-menu">
+      <div class="quick-item">
+        <div class="quick-icon-box" style="background:#fff0f0;">🔥</div>
+        <div class="quick-name">메가핫딜</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon-box" style="background:#fffce6;">🍗</div>
+        <div class="quick-name">노랑통닭</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon-box" style="background:#fff5ee;">📦</div>
+        <div class="quick-name">포장</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon-box" style="background:#e8f5e9;">🛒</div>
+        <div class="quick-name">이마트슈퍼</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon-box" style="background:#e3f2fd;">🏪</div>
+        <div class="quick-name">GS더프레시</div>
+      </div>
+    </div>
+
+    <!-- Banner -->
+    <div class="banner">
+      <div class="banner-eyebrow">이번 주 한정!</div>
+      <div class="banner-title">메가핫딜 🔥</div>
+      <div class="banner-desc">최대 <b>10,000원</b> 할인 + 최대 <b>14%</b> 적립!</div>
+      <div class="banner-chip">1/26 더보기 ›</div>
+    </div>
+
+    <!-- Ranking -->
+    <div class="section-head">
+      <span>👑</span>
+      <span>할인랭킹</span>
+      <span class="section-sub">실시간 할인율 1위 메뉴</span>
+    </div>
+    <div class="rank-row">
+      <div class="rank-card"><span class="rank-icon">🍱</span><div class="rank-pct">42%</div></div>
+      <div class="rank-card"><span class="rank-icon">🥩</span><div class="rank-pct">43%</div></div>
+      <div class="rank-card"><span class="rank-icon">🍜</span><div class="rank-pct">38%</div></div>
+    </div>
+
+    <!-- Restaurant list -->
+    <div class="section-head" style="padding-top:4px;">
+      <span>🍴</span><span>근처 인기 맛집</span>
+    </div>
+
+    <div class="resto-item">
+      <div class="resto-thumb">🍗</div>
+      <div class="resto-info">
+        <div class="resto-name">BBQ 황금올리브치킨</div>
+        <div class="resto-meta">⭐ 4.8 · 리뷰 2,847 · 30~40분</div>
+        <div class="resto-tags">
+          <span class="resto-tag">배달비 0원</span>
+          <span class="resto-tag">최소 12,000원</span>
+        </div>
+      </div>
+    </div>
+    <div class="resto-item">
+      <div class="resto-thumb">🍕</div>
+      <div class="resto-info">
+        <div class="resto-name">도미노피자</div>
+        <div class="resto-meta">⭐ 4.6 · 리뷰 1,203 · 25~35분</div>
+        <div class="resto-tags">
+          <span class="resto-tag">쿠폰 3장</span>
+          <span class="resto-tag">세트 할인</span>
+        </div>
+      </div>
+    </div>
+    <div class="resto-item">
+      <div class="resto-thumb">🍔</div>
+      <div class="resto-info">
+        <div class="resto-name">맥도날드</div>
+        <div class="resto-meta">⭐ 4.5 · 리뷰 5,621 · 20~30분</div>
+        <div class="resto-tags">
+          <span class="resto-tag">배달비 0원</span>
+          <span class="resto-tag">빠른배달</span>
+        </div>
+      </div>
+    </div>
+    <div class="resto-item">
+      <div class="resto-thumb">🍱</div>
+      <div class="resto-info">
+        <div class="resto-name">한솥도시락</div>
+        <div class="resto-meta">⭐ 4.3 · 리뷰 984 · 15~25분</div>
+        <div class="resto-tags">
+          <span class="resto-tag">포인트 2배</span>
+        </div>
+      </div>
+    </div>
+    <div class="resto-item">
+      <div class="resto-thumb">🥗</div>
+      <div class="resto-info">
+        <div class="resto-name">샐러디</div>
+        <div class="resto-meta">⭐ 4.7 · 리뷰 672 · 20~30분</div>
+        <div class="resto-tags">
+          <span class="resto-tag">건강식</span>
+          <span class="resto-tag">첫 주문 500원 할인</span>
+        </div>
+      </div>
+    </div>
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- Bottom tab bar -->
+  <div class="tab-bar">
+    <div class="tab-item active">
+      <div class="tab-icon">🏠</div>
+      <div>홈</div>
+    </div>
+    <div class="tab-item" style="position:relative;">
+      <div class="tab-icon">🎫</div>
+      <div>할인/혜택</div>
+      <div class="tab-badge">요타임딜</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">📋</div>
+      <div>주문내역</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">♡</div>
+      <div>찜</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">👤</div>
+      <div>마이요기요</div>
+    </div>
+  </div>
+
+  <!-- Duck overlay -->
+  <div class="duck-layer" id="duckLayer"></div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-points" id="hudPoints">🐣 0P</div>
+    <div class="hud-count" id="hudCount">오늘 0/5</div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-wrap">
+    <div class="toast" id="toast">
+      <div class="toast-emoji" id="toastEmoji">🦆</div>
+      <div>
+        <div class="toast-grade" id="toastGrade">COMMON</div>
+        <div class="toast-pts" id="toastPts"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Max message -->
+  <div class="max-msg" id="maxMsg">🦆 오늘 조리가 모두 숨었어요! (5/5)</div>
+</div>
+
+<script>
+/* ── Character definitions ── */
+const IMG = (f) => `조리%20이미지/${encodeURIComponent(f)}`;
+
+const CHARS = [
+  {
+    id: 'common',  grade: 'COMMON',    emoji: '🦆',
+    label: '기본 조리',  prob: 0.50,  points: 5,
+    frontImg: IMG('조리_정면.png'),
+    sideImg:  IMG('조리_측면.png'),
+    reactImg: IMG('조리_놀람.png'),
+    bubbles: ['#4fc3f7','#81d4fa','#29b6f6','#e1f5fe','#b3e5fc'],
+    gradeColor: '#1565c0', gradeBg: '#ddeeff',
+  },
+  {
+    id: 'santa',   grade: 'UNCOMMON',  emoji: '🎅',
+    label: '산타 조리',  prob: 0.25,  points: 15,
+    frontImg: IMG('조리_산타.png'),
+    sideImg:  IMG('조리_산타.png'),
+    reactImg: IMG('조리_놀람.png'),
+    bubbles: ['#ffd54f','#ffca28','#ffb300','#fff9c4','#ffe082'],
+    gradeColor: '#e65100', gradeBg: '#fff3cd',
+  },
+  {
+    id: 'reindeer',grade: 'RARE',      emoji: '🦌',
+    label: '루돌프 조리', prob: 0.13,  points: 30,
+    frontImg: IMG('조리_루돌프.png'),
+    sideImg:  IMG('조리_루돌프.png'),
+    reactImg: IMG('조리_놀람.png'),
+    bubbles: ['#ff8a65','#ff7043','#ff5722','#fbe9e7','#ffccbc'],
+    gradeColor: '#bf360c', gradeBg: '#ffd5c2',
+  },
+  {
+    id: 'gift',    grade: 'EPIC',      emoji: '🎁',
+    label: '선물 조리',  prob: 0.08,  points: 60,
+    frontImg: IMG('조리_선물.png'),
+    sideImg:  IMG('조리_선물.png'),
+    reactImg: IMG('조리_놀람.png'),
+    bubbles: ['#ef5350','#e53935','#f44336','#ffcdd2','#ef9a9a'],
+    gradeColor: '#c62828', gradeBg: '#ffcdd2',
+  },
+  {
+    id: 'legendary',grade:'LEGENDARY',emoji: '✨',
+    label: '전설 조리',  prob: 0.04,  points: 150,
+    frontImg: IMG('조리_요정.png'),
+    sideImg:  IMG('조리_요정.png'),
+    reactImg: IMG('조리_놀람.png'),
+    bubbles: ['#f44336','#ff9800','#ffeb3b','#4caf50','#2196f3','#9c27b0','#e91e63','#00bcd4'],
+    gradeColor: '#6a1b9a', gradeBg: '#e8d5f5',
+  },
+];
+
+/* Preload images */
+CHARS.forEach(c => {
+  [c.frontImg, c.sideImg, c.reactImg].forEach(src => {
+    const i = new Image(); i.src = src;
+  });
+});
+
+/* ── State ── */
+let totalPoints = 0;
+let todayCount  = 0;
+const MAX_DAILY = 5;
+let spawnTimer  = null;
+
+/* ── DOM refs ── */
+const duckLayer  = document.getElementById('duckLayer');
+const phone      = document.getElementById('phone');
+const hudPoints  = document.getElementById('hudPoints');
+const hudCount   = document.getElementById('hudCount');
+const toast      = document.getElementById('toast');
+const toastEmoji = document.getElementById('toastEmoji');
+const toastGrade = document.getElementById('toastGrade');
+const toastPts   = document.getElementById('toastPts');
+const maxMsg     = document.getElementById('maxMsg');
+let toastTimer   = null;
+
+/* ── Pick a character by weighted probability ── */
+function pickChar() {
+  const r = Math.random();
+  let cum = 0;
+  for (const c of CHARS) {
+    cum += c.prob;
+    if (r < cum) return c;
+  }
+  return CHARS[0];
+}
+
+/* ── Spawn a duck ── */
+function spawnDuck() {
+  if (todayCount >= MAX_DAILY) return;
+
+  const char  = pickChar();
+  const TYPES = ['peekTop', 'peekBottom', 'walkRight', 'walkLeft'];
+  const type  = TYPES[Math.floor(Math.random() * TYPES.length)];
+  const isWalk = type === 'walkRight' || type === 'walkLeft';
+  const dur    = isWalk ? 3400 : 3400;
+
+  /* Create duck element */
+  const duck = document.createElement('div');
+  duck.className = 'duck';
+
+  /* Assign animation class */
+  if      (type === 'peekTop')    duck.classList.add('duck-peek-top');
+  else if (type === 'peekBottom') duck.classList.add('duck-peek-bottom');
+  else if (type === 'walkRight')  duck.classList.add('duck-walk-right');
+  else                            duck.classList.add('duck-walk-left');
+
+  /* Legendary extra treatment */
+  if (char.id === 'legendary') {
+    duck.style.filter = 'drop-shadow(0 0 10px rgba(255,215,0,.8)) drop-shadow(0 4px 14px rgba(0,0,0,.22))';
+    phone.classList.add('phone-shake');
+    setTimeout(() => phone.classList.remove('phone-shake'), 600);
+    /* Ripple at appearance point */
+    spawnRipple(type);
+  }
+
+  /* Image */
+  const img = document.createElement('img');
+  img.src = isWalk ? char.sideImg : char.frontImg;
+  img.alt = char.label;
+  img.draggable = false;
+  if (type === 'walkLeft') img.style.transform = 'scaleX(-1)';
+  duck.appendChild(img);
+
+  /* Random horizontal/vertical position */
+  const phoneH = duckLayer.offsetHeight || 580;
+  if (type === 'peekTop' || type === 'peekBottom') {
+    const maxX = 375 - 110;
+    duck.style.left = (20 + Math.random() * maxX) + 'px';
+  } else {
+    const minY = 80, maxY = phoneH - 160;
+    duck.style.setProperty('--duck-y', (minY + Math.random() * (maxY - minY)) + 'px');
+  }
+
+  duckLayer.appendChild(duck);
+
+  /* Click handler */
+  let clicked = false;
+  duck.addEventListener('click', () => {
+    if (clicked) return;
+    clicked = true;
+    handleClick(duck, char);
+  });
+
+  /* Auto-remove */
+  const removeId = setTimeout(() => duck.parentNode && duck.remove(), dur + 500);
+  duck._removeId = removeId;
+}
+
+/* ── Handle click on duck ── */
+function handleClick(duck, char) {
+  clearTimeout(duck._removeId);
+
+  /* Freeze animation, show reaction */
+  duck.style.animation = 'none';
+  duck.style.transition = 'transform .12s, opacity .35s';
+  duck.style.transform  = 'scale(1.18)';
+  const img = duck.querySelector('img');
+  img.src = char.reactImg;
+  img.style.transform = '';
+
+  /* Compute center in layer coords */
+  const dR = duck.getBoundingClientRect();
+  const lR = duckLayer.getBoundingClientRect();
+  const cx = dR.left - lR.left + dR.width  / 2;
+  const cy = dR.top  - lR.top  + dR.height / 2;
+
+  /* Effects */
+  spawnBubbles(cx, cy, char);
+  if (char.id === 'legendary') spawnSparkles(cx, cy);
+  spawnFloatPts(cx, cy, char);
+
+  /* Update state */
+  totalPoints += char.points;
+  todayCount  += 1;
+  updateHUD();
+  showToast(char);
+
+  /* Fade duck out */
+  setTimeout(() => { duck.style.opacity = '0'; }, 350);
+  setTimeout(() => duck.parentNode && duck.remove(), 700);
+
+  /* Daily max reached */
+  if (todayCount >= MAX_DAILY) {
+    clearTimeout(spawnTimer);
+    maxMsg.classList.add('show');
+    setTimeout(() => maxMsg.classList.remove('show'), 3500);
+  }
+}
+
+/* ── Bubble particles ── */
+function spawnBubbles(cx, cy, char) {
+  const count  = char.id === 'legendary' ? 14 : 8;
+  const colors = char.bubbles;
+
+  for (let i = 0; i < count; i++) {
+    const b    = document.createElement('div');
+    b.className = 'bubble';
+    const angle = (i / count) * Math.PI * 2 + (Math.random() - .5) * .6;
+    const dist  = 28 + Math.random() * 52;
+    const size  = 8 + Math.random() * 17;
+    const color = colors[i % colors.length];
+
+    b.style.cssText = `
+      left: ${cx}px; top: ${cy}px;
+      width: ${size}px; height: ${size}px;
+      background: ${color};
+      --bx: ${(Math.cos(angle) * dist).toFixed(1)}px;
+      --by: ${(Math.sin(angle) * dist).toFixed(1)}px;
+      animation-delay: ${(Math.random() * .08).toFixed(2)}s;
+    `;
+    duckLayer.appendChild(b);
+    setTimeout(() => b.remove(), 900);
+  }
+}
+
+/* ── Sparkle particles (legendary) ── */
+function spawnSparkles(cx, cy) {
+  const sparkColors = ['#ffd700','#ffeb3b','#fff9c4','#ffffff','#ffe082'];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = 22 + Math.random() * 90;
+    s.style.cssText = `
+      left: ${cx}px; top: ${cy}px;
+      background: ${sparkColors[Math.floor(Math.random() * sparkColors.length)]};
+      --sx: ${(Math.cos(angle) * dist).toFixed(1)}px;
+      --sy: ${(Math.sin(angle) * dist).toFixed(1)}px;
+      animation-delay: ${(Math.random() * .15).toFixed(2)}s;
+    `;
+    duckLayer.appendChild(s);
+    setTimeout(() => s.remove(), 1300);
+  }
+}
+
+/* ── Floating points text ── */
+function spawnFloatPts(cx, cy, char) {
+  const el = document.createElement('div');
+  el.className = 'float-pts';
+  el.textContent = `+${char.points}P`;
+  el.style.cssText = `
+    left: ${cx}px; top: ${cy}px;
+    color: ${char.id === 'legendary' ? '#ffd700' : char.bubbles[0]};
+  `;
+  duckLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+/* ── Ripple at legendary entrance ── */
+function spawnRipple(type) {
+  const r  = document.createElement('div');
+  r.className = 'ripple';
+  const phoneW = 375;
+  const phoneH = duckLayer.offsetHeight || 580;
+  let x, y;
+  if      (type === 'peekTop')    { x = 50 + Math.random() * (phoneW - 100); y = 0; }
+  else if (type === 'peekBottom') { x = 50 + Math.random() * (phoneW - 100); y = phoneH; }
+  else if (type === 'walkRight')  { x = 0;      y = 100 + Math.random() * 300; }
+  else                            { x = phoneW; y = 100 + Math.random() * 300; }
+  r.style.cssText = `left:${x}px;top:${y}px;width:80px;height:80px;`;
+  duckLayer.appendChild(r);
+  setTimeout(() => r.remove(), 900);
+}
+
+/* ── Update HUD ── */
+function updateHUD() {
+  hudPoints.textContent = `🐣 ${totalPoints}P`;
+  hudCount.textContent  = `오늘 ${todayCount}/${MAX_DAILY}`;
+  hudPoints.classList.remove('bump');
+  void hudPoints.offsetWidth; /* reflow to restart */
+  hudPoints.classList.add('bump');
+}
+
+/* ── Toast ── */
+function showToast(char) {
+  clearTimeout(toastTimer);
+  toastEmoji.textContent  = char.emoji;
+  toastGrade.textContent  = char.grade;
+  toastGrade.style.background = char.gradeBg;
+  toastGrade.style.color      = char.gradeColor;
+  toastPts.textContent    = `${char.label} +${char.points}P 획득!`;
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+/* ── Scheduler ──
+   3가지 트리거:
+   1) 첫 등장: 앱 실행 5초 후
+   2) 무동작 대기: 마지막 등장 이후 30초 경과
+   3) 스크롤 정지: 스크롤이 멈춘 뒤 5초 경과
+*/
+const IDLE_DELAY   = 30 * 1000;  // 30초 (무동작)
+const SCROLL_DELAY =  5 * 1000;  // 5초  (스크롤 정지)
+
+let idleTimer   = null;
+let scrollTimer = null;
+let lastSpawnAt = 0;   // 마지막으로 조리가 등장한 시각
+
+/* 등장 가능 여부 확인 후 소환 */
+function trySpawn() {
+  if (todayCount >= MAX_DAILY) return;
+  const now = Date.now();
+  /* 직전 등장으로부터 최소 5초 간격 보장 (중복 방지) */
+  if (now - lastSpawnAt < 5000) return;
+  lastSpawnAt = now;
+  spawnDuck();
+  resetIdleTimer();   /* 등장 후 무동작 타이머 재시작 */
+}
+
+/* 무동작 30초 타이머 */
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  if (todayCount >= MAX_DAILY) return;
+  idleTimer = setTimeout(trySpawn, IDLE_DELAY);
+}
+
+/* 스크롤 정지 5초 감지 */
+const scrollArea = document.querySelector('.app-scroll');
+scrollArea.addEventListener('scroll', () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(trySpawn, SCROLL_DELAY);
+  /* 스크롤 중엔 무동작 타이머 리셋 */
+  resetIdleTimer();
+}, { passive: true });
+
+/* ── Boot: 앱 실행 5초 후 첫 등장 ── */
+setTimeout(() => {
+  trySpawn();
+  resetIdleTimer();   /* 이후 무동작 타이머 시작 */
+}, 5 * 1000);
+
+/* Space bar: 즉시 소환 (데모 단축키) */
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    lastSpawnAt = 0;   /* 쿨다운 무시 */
+    trySpawn();
+  }
+});
+</script>
+</body>
+</html>
