@@ -982,16 +982,21 @@ function showToast(char) {
 }
 
 /* ── Scheduler ──
-   3가지 트리거:
+   4가지 트리거:
    1) 첫 등장: 앱 실행 5초 후
    2) 무동작 대기: 마지막 등장 이후 30초 경과
    3) 스크롤 정지: 스크롤이 멈춘 뒤 5초 경과
+   4) 무터치: 화면 터치/클릭 없이 10초 경과
+   모든 트리거는 50% 확률로 실제 등장
 */
-const IDLE_DELAY   = 30 * 1000;  // 30초 (무동작)
-const SCROLL_DELAY =  5 * 1000;  // 5초  (스크롤 정지)
+const IDLE_DELAY        = 30 * 1000;  // 30초 (무동작)
+const SCROLL_DELAY      =  5 * 1000;  // 5초  (스크롤 정지)
+const NO_TOUCH_DELAY    = 10 * 1000;  // 10초 (무터치)
+const SPAWN_PROBABILITY =  0.5;       // 50% 등장 확률
 
 let idleTimer   = null;
 let scrollTimer = null;
+let touchTimer  = null;
 let lastSpawnAt = 0;   // 마지막으로 조리가 등장한 시각
 
 /* 등장 가능 여부 확인 후 소환 */
@@ -1000,9 +1005,16 @@ function trySpawn() {
   const now = Date.now();
   /* 직전 등장으로부터 최소 5초 간격 보장 (중복 방지) */
   if (now - lastSpawnAt < 5000) return;
+  /* 50% 확률 — 실패 시 타이머 재시작 후 대기 */
+  if (Math.random() >= SPAWN_PROBABILITY) {
+    resetIdleTimer();
+    resetTouchTimer();
+    return;
+  }
   lastSpawnAt = now;
   spawnDuck();
-  resetIdleTimer();   /* 등장 후 무동작 타이머 재시작 */
+  resetIdleTimer();
+  resetTouchTimer();
 }
 
 /* 무동작 30초 타이머 */
@@ -1012,19 +1024,38 @@ function resetIdleTimer() {
   idleTimer = setTimeout(trySpawn, IDLE_DELAY);
 }
 
+/* 무터치 10초 타이머 */
+function resetTouchTimer() {
+  clearTimeout(touchTimer);
+  if (todayCount >= MAX_DAILY) return;
+  touchTimer = setTimeout(trySpawn, NO_TOUCH_DELAY);
+}
+
 /* 스크롤 정지 5초 감지 */
 const scrollArea = document.querySelector('.app-scroll');
 scrollArea.addEventListener('scroll', () => {
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(trySpawn, SCROLL_DELAY);
-  /* 스크롤 중엔 무동작 타이머 리셋 */
   resetIdleTimer();
+  resetTouchTimer();   /* 스크롤도 터치 인터랙션으로 간주 */
 }, { passive: true });
+
+/* 화면 터치/클릭 감지 → 무터치 타이머 재시작 */
+phone.addEventListener('touchstart', () => {
+  resetIdleTimer();
+  resetTouchTimer();
+}, { passive: true });
+
+phone.addEventListener('mousedown', () => {
+  resetIdleTimer();
+  resetTouchTimer();
+});
 
 /* ── Boot: 앱 실행 5초 후 첫 등장 ── */
 setTimeout(() => {
   trySpawn();
-  resetIdleTimer();   /* 이후 무동작 타이머 시작 */
+  resetIdleTimer();
+  resetTouchTimer();
 }, 5 * 1000);
 
 /* Space bar: 즉시 소환 (데모 단축키) */
